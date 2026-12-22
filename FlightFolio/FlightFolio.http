@@ -1,0 +1,6 @@
+@FlightFolio_HostAddress = http://localhost:5250
+
+GET {{FlightFolio_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
