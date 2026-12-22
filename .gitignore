@@ -1,0 +1,15 @@
+# Rider settings
+.idea/
+
+# .NET build output
+bin/
+obj/
+
+# macOS metadata
+.DS_Store
+
+# Local SQLite database and its temporary files
+flights.db
+flights.db-shm
+flights.db-wal
+flights.db-journal
