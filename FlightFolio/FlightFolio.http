@@ -1,6 +1,10 @@
 @FlightFolio_HostAddress = http://localhost:5250
 
-GET {{FlightFolio_HostAddress}}/weatherforecast/
-Accept: application/json
+POST {{FlightFolio_HostAddress}}/api/flights
+Content-Type: application/json
 
-###
+{
+  "flightNumber": "AF662",
+  "origin": "CDG",
+  "destination": "DXB"
+}

@@ -1,37 +1,41 @@
+using FlightFolio.Models;
+using FlightFolio.Data;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+var databasePath = Path.Combine(builder.Environment.ContentRootPath, "flights.db");
+
+builder.Services.AddDbContext<FlightDbContext>(options =>
+    options.UseSqlite($"Data Source={databasePath}"));
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment()) {
-    app.MapOpenApi();
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<FlightDbContext>();
+    db.Database.EnsureCreated();
 }
 
-app.UseHttpsRedirection();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
-var summaries = new[] {
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
 
-app.MapGet("/weatherforecast", () => {
-        var forecast = Enumerable.Range(1, 5).Select(index =>
-                new WeatherForecast
-                (
-                    DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                    Random.Shared.Next(-20, 55),
-                    summaries[Random.Shared.Next(summaries.Length)]
-                ))
-            .ToArray();
-        return forecast;
-    })
-    .WithName("GetWeatherForecast");
+app.MapPost("/flights", async (Flight flight, FlightDbContext db) =>
+{
+    if (!flight.IsValid())
+    {
+        return Results.BadRequest(new { message = "Fill valid values in all the fields." });
+    }
+
+    flight.Id = 0; // Let the database assign the ID
+    db.Flights.Add(flight);
+    await db.SaveChangesAsync();
+
+    return Results.Json(flight, statusCode: 201);
+});
+
+app.MapGet("/flights", async (FlightDbContext db) =>
+    await db.Flights.ToListAsync());
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary) {
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
