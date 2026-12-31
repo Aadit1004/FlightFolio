@@ -24,7 +24,7 @@ public class Flight {
     public int? DurationMinutes { get; set; }
 
     public bool IsValid() {
-        return FlightNumber?.Trim().Length >= 3 &&
+        return (FlightNumber?.Trim().Length is >= 3 and <= 6) &&
                OriginIata?.Trim().Length == 3 &&
                DestinationIata?.Trim().Length == 3 &&
                AirlineIcao?.Trim().Length == 3 &&
