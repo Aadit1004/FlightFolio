@@ -19,6 +19,9 @@ public class Flight {
     [MaxLength(3)]
     public string AirlineIcao { get; set; } = "";
     
+    [MaxLength(4)]
+    public string AircraftType { get; set; } = "";
+    
     public DateOnly DepartureDate { get; set; }
     
     public int? DurationMinutes { get; set; }
@@ -29,6 +32,16 @@ public class Flight {
                DestinationIata?.Trim().Length == 3 &&
                AirlineIcao?.Trim().Length == 3 &&
                DepartureDate != default &&
-               DurationMinutes is > 0;
+               DurationMinutes is > 0 &&
+               AircraftType?.Trim().Length is >= 2 and <= 4;
+    }
+    
+    public void Normalize()
+    {
+        FlightNumber = FlightNumber?.Trim().ToUpperInvariant() ?? "";
+        OriginIata = OriginIata?.Trim().ToUpperInvariant() ?? "";
+        DestinationIata = DestinationIata?.Trim().ToUpperInvariant() ?? "";
+        AirlineIcao = AirlineIcao?.Trim().ToUpperInvariant() ?? "";
+        AircraftType = AircraftType?.Trim().ToUpperInvariant() ?? "";
     }
 }
