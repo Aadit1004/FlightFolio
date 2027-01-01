@@ -16,6 +16,9 @@ let selected = null;  // flight shown in the details pop-up
 let editingId = null; // null means the form is adding a new flight
 let selectedYear = null; // null means all years
 
+const mainMap = createRouteMap("main-map");
+let detailsMap = null; // created the first time the pop-up opens
+
 function formatDuration(totalMinutes) {
     if (totalMinutes == null) return "Unknown";
 
@@ -160,6 +163,8 @@ async function showDetails(flight) {
     showEntries(entries(flight.originIata, flight.destinationIata,
         flight.airlineIcao, flight.aircraftType));
     detailsDialog.showModal();
+    detailsMap ??= createRouteMap("details-map");
+    detailsMap.show([flight]);
 
     const names = await describeAll(flight);
     if (selected === flight) showEntries(entries(...names));
@@ -295,6 +300,7 @@ async function loadList() {
         b.departureDate.localeCompare(a.departureDate) || b.id - a.id
     );
 
+    mainMap.show(flights);
     tableBody.replaceChildren();
 
     for (const flight of flights) {

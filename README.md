@@ -30,3 +30,5 @@ on first run.
 
 - Airports and countries: [OurAirports](https://ourairports.com/data/) (public domain)
 - Airlines: [OpenFlights](https://openflights.org/data) (Open Database License)
+- Map tiles: [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
+- Maps: [OpenFreeMap](https://openfreemap.org), data from OpenStreetMap
