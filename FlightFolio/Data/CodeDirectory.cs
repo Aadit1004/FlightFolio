@@ -25,6 +25,8 @@ public class CodeDirectory(IEnumerable<CodeEntry> entries)
             .ThenBy(e => e.Name)
             .Take(8);
     }
+    
+    public CodeEntry? Find(string code) => _byCode.GetValueOrDefault(code);
 }
 
 public class AirlineDirectory(IEnumerable<CodeEntry> entries) : CodeDirectory(entries)

@@ -1,26 +1,50 @@
 const dialog = document.querySelector("#add-dialog");
 const form = document.querySelector("#flight-form");
+const formHeading = document.querySelector("#add-heading");
 const saveButton = document.querySelector("#save");
 const formStatus = document.querySelector("#form-status");
 const listStatus = document.querySelector("#list-status");
 const tableBody = document.querySelector("#flights");
 
-document.querySelector("#open-form").addEventListener("click", () => {
-    formStatus.textContent = "";
-    dialog.showModal();
-});
+const detailsDialog = document.querySelector("#details-dialog");
+const details = document.querySelector("#details");
+const detailsStatus = document.querySelector("#details-status");
+const editButton = document.querySelector("#edit");
+const deleteButton = document.querySelector("#delete");
 
-document.querySelector("#cancel").addEventListener("click", () => {
-    dialog.close();
-});
+let selected = null;  // flight shown in the details pop-up
+let editingId = null; // null means the form is adding a new flight
+let selectedYear = null; // null means all years
 
 function formatDuration(totalMinutes) {
     if (totalMinutes == null) return "Unknown";
 
     const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
+    const minutes = String(totalMinutes % 60).padStart(2, "0");
 
-    return hours === 0 ? `${minutes} min` : `${hours} h ${minutes} min`;
+    return `${hours} hr ${minutes} min`;
+}
+
+// Turns a code into "CODE - Full name"
+async function describe(kind, code) {
+    if (!code) return "Unknown";
+    try {
+        const response = await fetch(`/${kind}/${encodeURIComponent(code)}`);
+        if (!response.ok) return code;
+        const item = await response.json();
+        return `${code} - ${item.name}`;
+    } catch {
+        return code;
+    }
+}
+
+function describeAll(flight) {
+    return Promise.all([
+        describe("airports", flight.originIata),
+        describe("airports", flight.destinationIata),
+        describe("airlines", flight.airlineIcao),
+        describe("aircraft", flight.aircraftType)
+    ]);
 }
 
 // Shared by the airport, airline and aircraft fields
@@ -46,6 +70,11 @@ function setupPicker(input) {
         input.value = `${codeOf(item)} - ${item.name}`;
         select(codeOf(item));
         close();
+    };
+    // Used to pre-fill the field when editing
+    input.fill = (code, label) => {
+        input.value = label;
+        select(code);
     };
     const render = () => {
         list.replaceChildren(...results.map((result, i) => {
@@ -96,35 +125,209 @@ function setupPicker(input) {
 
 document.querySelectorAll("[data-picker]").forEach(setupPicker);
 
+function openForm(title, buttonText) {
+    formHeading.textContent = title;
+    saveButton.textContent = buttonText;
+    formStatus.textContent = "";
+    dialog.showModal();
+}
+
+function showEntries(entries) {
+    details.replaceChildren(...entries.flatMap(([label, value]) => {
+        const term = document.createElement("dt");
+        term.textContent = label;
+        const description = document.createElement("dd");
+        description.textContent = value;
+        return [term, description];
+    }));
+}
+
+async function showDetails(flight) {
+    selected = flight;
+    detailsStatus.textContent = "";
+
+    const entries = (origin, destination, airline, aircraft) => [
+        ["Flight", flight.flightNumber],
+        ["Origin", origin],
+        ["Destination", destination],
+        ["Airline", airline],
+        ["Aircraft", aircraft || "Unknown"],
+        ["Date", flight.departureDate],
+        ["Duration", formatDuration(flight.durationMinutes)]
+    ];
+
+    // Show codes straight away, then swap in the full names
+    showEntries(entries(flight.originIata, flight.destinationIata,
+        flight.airlineIcao, flight.aircraftType));
+    detailsDialog.showModal();
+
+    const names = await describeAll(flight);
+    if (selected === flight) showEntries(entries(...names));
+}
+
+document.querySelector("#open-form").addEventListener("click", () => {
+    editingId = null;
+    form.reset();
+    openForm("Add a flight", "Add flight");
+});
+
+document.querySelector("#cancel").addEventListener("click", () => dialog.close());
+document.querySelector("#close-details").addEventListener("click", () => detailsDialog.close());
+
+editButton.addEventListener("click", async () => {
+    const flight = selected;
+    editButton.disabled = true;
+    const names = await describeAll(flight);
+    editButton.disabled = false;
+    if (!detailsDialog.open || selected !== flight) return;
+
+    detailsDialog.close();
+    editingId = flight.id;
+    form.reset();
+
+    const fields = form.elements;
+    const codes = [flight.originIata, flight.destinationIata, flight.airlineIcao, flight.aircraftType];
+    [fields.originIata, fields.destinationIata, fields.airlineIcao, fields.aircraftType]
+        .forEach((input, i) => input.fill(codes[i], codes[i] ? names[i] : ""));
+
+    fields.flightNumber.value = flight.flightNumber;
+    fields.departureDate.value = flight.departureDate;
+    fields.hours.value = Math.floor((flight.durationMinutes ?? 0) / 60);
+    fields.minutes.value = (flight.durationMinutes ?? 0) % 60;
+
+    openForm("Edit flight", "Save changes");
+});
+
+deleteButton.addEventListener("click", async () => {
+    if (!confirm(`Delete flight ${selected.flightNumber}?`)) return;
+
+    deleteButton.disabled = true;
+    try {
+        const response = await fetch(`/flights/${selected.id}`, { method: "DELETE" });
+        if (!response.ok) {
+            detailsStatus.textContent = "Could not delete the flight.";
+            return;
+        }
+        detailsDialog.close();
+        await loadFlights();
+    } catch {
+        detailsStatus.textContent = "Could not reach the server.";
+    } finally {
+        deleteButton.disabled = false;
+    }
+});
+
+function renderYearFilter(years) {
+    const buttons = [...years, null].map((year) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = year ?? "All";
+        button.setAttribute("aria-pressed", String(year === selectedYear));
+        button.addEventListener("click", () => {
+            selectedYear = year;
+            loadFlights();
+        });
+        return button;
+    });
+    document.querySelector("#year-filter").replaceChildren(...buttons);
+}
+
+function renderStats(stats) {
+    const top = (item) =>
+        item ? `${item.code} - ${item.name} (${item.count})` : "None yet";
+
+    const entries = [
+        ["Flights", stats.flights],
+        ["Time in the air", formatDuration(stats.totalMinutes)],
+        ["Distance", `${stats.distanceKm.toLocaleString("en")} km`],
+        ["Countries visited", stats.countries],
+        ["Airports visited", stats.airports],
+        ["Top airport", top(stats.topAirport)],
+        ["Top airline", top(stats.topAirline)],
+        ["Top aircraft", top(stats.topAircraft)]
+    ];
+
+    document.querySelector("#stats").replaceChildren(...entries.map(([label, value]) => {
+        const card = document.createElement("div");
+        const term = document.createElement("dt");
+        term.textContent = label;
+        const description = document.createElement("dd");
+        description.textContent = value;
+        card.append(term, description);
+        return card;
+    }));
+}
+
+// Adds ?year= when a year is selected
+function withYear(url) {
+    return selectedYear === null ? url : `${url}?year=${selectedYear}`;
+}
+
+async function getJson(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Could not load ${url}`);
+    return response.json();
+}
+
+// Year filter: decides which year the page is showing
+async function loadYears() {
+    const years = await getJson("/flights/years");
+
+    // The last flight of the selected year may have just been deleted
+    if (selectedYear !== null && !years.includes(selectedYear)) {
+        selectedYear = null;
+    }
+    renderYearFilter(years);
+}
+
+async function loadStats() {
+    const year = selectedYear;
+    const stats = await getJson(withYear("/stats"));
+    if (year === selectedYear) renderStats(stats);
+}
+
+async function loadList() {
+    const year = selectedYear;
+    const flights = await getJson(withYear("/flights"));
+    if (year !== selectedYear) return; // the filter changed while loading
+
+    flights.sort((a, b) =>
+        b.departureDate.localeCompare(a.departureDate) || b.id - a.id
+    );
+
+    tableBody.replaceChildren();
+
+    for (const flight of flights) {
+        const row = tableBody.insertRow();
+        row.addEventListener("click", () => showDetails(flight));
+
+        // A real button so the row also works from the keyboard
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "link";
+        button.textContent = flight.flightNumber;
+        row.insertCell().append(button);
+
+        const values = [
+            flight.originIata,
+            flight.destinationIata,
+            flight.airlineIcao,
+            flight.departureDate,
+            formatDuration(flight.durationMinutes)
+        ];
+
+        for (const value of values) {
+            row.insertCell().textContent = value;
+        }
+    }
+
+    listStatus.textContent = flights.length === 0 ? "No flights logged yet." : "";
+}
+
 async function loadFlights() {
     try {
-        const response = await fetch("/flights");
-        if (!response.ok) throw new Error("Could not load flights.");
-
-        const flights = await response.json();
-        flights.sort((a, b) =>
-            b.departureDate.localeCompare(a.departureDate) || b.id - a.id
-        );
-
-        tableBody.replaceChildren();
-
-        for (const flight of flights) {
-            const row = tableBody.insertRow();
-            const values = [
-                flight.flightNumber,
-                flight.originIata,
-                flight.destinationIata,
-                flight.airlineIcao,
-                flight.departureDate,
-                formatDuration(flight.durationMinutes)
-            ];
-
-            for (const value of values) {
-                row.insertCell().textContent = value;
-            }
-        }
-
-        listStatus.textContent = flights.length === 0 ? "No flights logged yet." : "";
+        await loadYears();
+        await Promise.all([loadStats(), loadList()]);
     } catch {
         listStatus.textContent = "Could not load flights. Refresh the page to try again.";
     }
@@ -157,8 +360,9 @@ form.addEventListener("submit", async (event) => {
     formStatus.textContent = "Saving…";
 
     try {
-        const response = await fetch("/flights", {
-            method: "POST",
+        const url = editingId === null ? "/flights" : `/flights/${editingId}`;
+        const response = await fetch(url, {
+            method: editingId === null ? "POST" : "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(flight)
         });
@@ -169,7 +373,11 @@ form.addEventListener("submit", async (event) => {
             return;
         }
 
-        form.reset();
+        // Don't let the year filter hide the flight that was just saved
+        if (selectedYear !== null && Number(flight.departureDate.slice(0, 4)) !== selectedYear) {
+            selectedYear = null;
+        }
+
         dialog.close();
         await loadFlights();
     } catch {

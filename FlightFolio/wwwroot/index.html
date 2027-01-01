@@ -9,9 +9,20 @@
 <body>
 <header>
     <h1>Flightfolio</h1>
-    <button id="open-form" type="button">Add flight</button>
 </header>
 
+<section aria-labelledby="stats-heading">
+    <div class="actions">
+        <h2 id="stats-heading">Stats</h2>
+        <div id="year-filter" role="group" aria-label="Filter by year"></div>
+    </div>
+    <dl id="stats"></dl>
+</section>
+
+<div class="actions">
+    <h2>Flights</h2>
+    <button id="open-form" type="button">Add flight</button>
+</div>
 <p id="list-status" role="status"></p>
 
 <div class="table-wrap">
@@ -30,6 +41,17 @@
     </table>
 </div>
 
+<dialog id="details-dialog" aria-labelledby="details-heading">
+    <h2 id="details-heading">Flight details</h2>
+    <dl id="details"></dl>
+    <p id="details-status" role="status"></p>
+    <div class="actions">
+        <button id="close-details" type="button">Close</button>
+        <button id="delete" type="button">Delete</button>
+        <button id="edit" type="button">Edit</button>
+    </div>
+</dialog>
+
 <dialog id="add-dialog" aria-labelledby="add-heading">
     <h2 id="add-heading">Add a flight</h2>
 
@@ -42,12 +64,12 @@
 
         <label>
             Origin airport
-            <input name="originIata" data-airport placeholder="City, name or code" autocomplete="off" required>
+            <input name="originIata" data-picker="airports" placeholder="City, name or code" autocomplete="off" required>
         </label>
 
         <label>
             Destination airport
-            <input name="destinationIata" data-airport placeholder="City, name or code" autocomplete="off" required>
+            <input name="destinationIata" data-picker="airports" placeholder="City, name or code" autocomplete="off" required>
         </label>
 
         <label>
@@ -73,8 +95,7 @@
             </label>
             <label>
                 Minutes
-                <input name="minutes" type="number" min="0" max="59" step="1"
-                       value="0" required>
+                <input name="minutes" type="number" min="0" max="59" step="1" value="0" required>
             </label>
         </fieldset>
 

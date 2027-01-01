@@ -28,11 +28,25 @@ th, td {
     border-bottom: 1px solid #ddd;
 }
 
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: #8882; }
+
+.link {
+    border: 0;
+    background: none;
+    padding: 0;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 dialog {
     width: min(24rem, 85vw);
     border: 1px solid #ccc;
     border-radius: 0.75rem;
 }
+
+dt { font-weight: 600; }
+dd { margin: 0 0 0.75rem; }
 
 form, label { display: grid; gap: 0.5rem; }
 form { gap: 1rem; }
@@ -51,3 +65,15 @@ fieldset {
 .options li.active, .options li:hover { background: #8883; }
 
 #form-status { margin: 0; }
+
+#year-filter { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+#year-filter button[aria-pressed="true"] { background: #333; color: white; }
+
+#stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.75rem;
+}
+
+#stats div { border: 1px solid #ddd; border-radius: 0.5rem; padding: 0.75rem; }
+#stats dd { margin: 0; }

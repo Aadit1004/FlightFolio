@@ -54,8 +54,17 @@ app.MapPost("/flights", async (Flight flight, FlightDbContext db, AirportDirecto
     return Results.Json(flight, statusCode: 201);
 });
 
-app.MapGet("/flights", async (FlightDbContext db) =>
-    await db.Flights.ToListAsync());
+app.MapGet("/flights", async (int? year, FlightDbContext db) =>
+    await db.Flights
+        .Where(f => year == null || f.DepartureDate.Year == year)
+        .ToListAsync());
+
+app.MapGet("/flights/years", async (FlightDbContext db) =>
+    await db.Flights
+        .Select(f => f.DepartureDate.Year)
+        .Distinct()
+        .OrderBy(year => year)
+        .ToListAsync());
 
 app.MapPut("/flights/{id:int}", async (int id, Flight updated, FlightDbContext db, AirportDirectory airports,
     AirlineDirectory airlines, AircraftDirectory aircraft) =>
@@ -112,5 +121,24 @@ app.MapGet("/airports", (string? q, AirportDirectory airports) => airports.Searc
 app.MapGet("/airlines", (string? q, AirlineDirectory airlines) => airlines.Search(q));
 
 app.MapGet("/aircraft", (string? q, AircraftDirectory aircraft) => aircraft.Search(q));
+
+app.MapGet("/airports/{code}", (string code, AirportDirectory airports) =>
+    airports.Find(code) is { } airport ? Results.Ok(airport) : Results.NotFound());
+
+app.MapGet("/airlines/{code}", (string code, AirlineDirectory airlines) =>
+    airlines.Find(code) is { } airline ? Results.Ok(airline) : Results.NotFound());
+
+app.MapGet("/aircraft/{code}", (string code, AircraftDirectory aircraft) =>
+    aircraft.Find(code) is { } type ? Results.Ok(type) : Results.NotFound());
+
+app.MapGet("/stats", async (int? year, FlightDbContext db, AirportDirectory airports,
+    AirlineDirectory airlines, AircraftDirectory aircraft) =>
+{
+    var flights = await db.Flights
+        .Where(f => year == null || f.DepartureDate.Year == year)
+        .ToListAsync();
+
+    return StatsCalculator.Calculate(flights, airports, airlines, aircraft);
+});
 
 app.Run();

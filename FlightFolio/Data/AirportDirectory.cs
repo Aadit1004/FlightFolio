@@ -63,4 +63,6 @@ public class AirportDirectory
         "medium_airport" => 1,
         _ => 2
     };
+    
+    public Airport? Find(string code) => _byCode.GetValueOrDefault(code);
 }
