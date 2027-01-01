@@ -239,17 +239,17 @@ function renderYearFilter(years) {
 
 function renderStats(stats) {
     const top = (item) =>
-        item ? `${item.code} - ${item.name} (${item.count})` : "None yet";
+        item ? `${item.code} - ${item.name} (${item.count})` : "N/A";
 
     const entries = [
         ["Flights", stats.flights],
-        ["Time in the air", formatDuration(stats.totalMinutes)],
+        ["Time in the Air", formatDuration(stats.totalMinutes)],
         ["Distance", `${stats.distanceKm.toLocaleString("en")} km`],
-        ["Countries visited", stats.countries],
-        ["Airports visited", stats.airports],
-        ["Top airport", top(stats.topAirport)],
-        ["Top airline", top(stats.topAirline)],
-        ["Top aircraft", top(stats.topAircraft)]
+        ["Countries Visited", stats.countries],
+        ["Airports Visited", stats.airports],
+        ["Top Airport", top(stats.topAirport)],
+        ["Top Airline", top(stats.topAirline)],
+        ["Top Aircraft", top(stats.topAircraft)]
     ];
 
     document.querySelector("#stats").replaceChildren(...entries.map(([label, value]) => {
