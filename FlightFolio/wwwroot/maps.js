@@ -1,4 +1,6 @@
-const MAP_STYLE = "positron";
+// Other options: "liberty" and "bright" (colourful), or "dark"
+const MAP_STYLE = "dark";
+const ROUTE_COLOUR = "#ffc83d";
 
 const airportCache = new Map();
 
@@ -47,12 +49,12 @@ function createRouteMap(elementId) {
                 new L.Geodesic([
                     [from.latitude, from.longitude],
                     [to.latitude, to.longitude]
-                ], { weight: 2, steps: 6 }).addTo(routes);
+                ], { weight: 2, steps: 6, color: ROUTE_COLOUR }).addTo(routes);
 
                 for (const airport of [from, to]) {
                     const label = document.createElement("span");
                     label.textContent = `${airport.iata} - ${airport.name}`;
-                    L.circleMarker([airport.latitude, airport.longitude], { radius: 4 })
+                    L.circleMarker([airport.latitude, airport.longitude], { radius: 4, color: ROUTE_COLOUR })
                         .bindTooltip(label)
                         .addTo(routes);
                 }

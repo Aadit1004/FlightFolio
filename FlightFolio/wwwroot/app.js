@@ -239,17 +239,17 @@ function renderYearFilter(years) {
 
 function renderStats(stats) {
     const top = (item) =>
-        item ? `${item.code} - ${item.name} (${item.count})` : "N/A";
+        item ? `${item.code} - ${item.name} (${item.count})` : "—";
 
     const entries = [
         ["Flights", stats.flights],
-        ["Time in the Air", formatDuration(stats.totalMinutes)],
-        ["Distance", `${stats.distanceKm.toLocaleString("en")} km`],
-        ["Countries Visited", stats.countries],
-        ["Airports Visited", stats.airports],
-        ["Top Airport", top(stats.topAirport)],
-        ["Top Airline", top(stats.topAirline)],
-        ["Top Aircraft", top(stats.topAircraft)]
+        ["Time in the air", stats.flights ? formatDuration(stats.totalMinutes) : "—"],
+        ["Distance", stats.flights ? `${stats.distanceKm.toLocaleString("en")} km` : "—"],
+        ["Countries visited", stats.countries],
+        ["Airports visited", stats.airports],
+        ["Top airport", top(stats.topAirport)],
+        ["Top airline", top(stats.topAirline)],
+        ["Top aircraft", top(stats.topAircraft)]
     ];
 
     document.querySelector("#stats").replaceChildren(...entries.map(([label, value]) => {
@@ -327,7 +327,10 @@ async function loadList() {
         }
     }
 
-    listStatus.textContent = flights.length === 0 ? "No flights logged yet." : "";
+    document.querySelector(".table-wrap").hidden = flights.length === 0;
+    listStatus.textContent = flights.length === 0
+        ? "No flights recorded. Add your first flight to get started."
+        : "";
 }
 
 async function loadFlights() {
